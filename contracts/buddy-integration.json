@@ -3,7 +3,7 @@
   "contract_status": "specification_only",
   "repository": "DreamCo-Technologies/dreamco-c-embedded",
   "coordinator": "DreamCo-Technologies/Dreamcobots",
-  "capability_id": "embedded.ring_buffer",
+  "capability_id": "embedded.c.ring_buffer",
   "discovery": {
     "mode": "read_only_manifest",
     "code_execution_during_discovery": false
