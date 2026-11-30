@@ -1,20 +1,33 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "repository": "DreamCo-Technologies/dreamco-c-embedded",
-  "capability_domain": "Memory-bounded embedded runtime utilities",
+  "capability_domain": "Embedded C; microcontroller firmware; device drivers; real-time systems.",
   "implementation_language": "c",
   "version": "0.1.0",
   "status": "foundation",
+  "readiness": "review_pending",
   "entrypoint": "src/ring_buffer.c",
+  "capability_ids": [
+    "embedded.c.ring_buffer"
+  ],
+  "planned_scope": "Embedded C; microcontroller firmware; device drivers; real-time systems.",
+  "implemented_capabilities": [
+    "Fixed-capacity ring buffer",
+    "Bounded memory operations"
+  ],
   "buddy_integration": {
-    "discovery": "read this manifest; do not execute repository code during discovery",
-    "health_contract": "domain healthcheck or test command; adapters must declare their transport",
+    "discovery": "read-only manifest discovery; do not execute repository code during discovery",
     "credentials": "none required for local tests",
-    "execution_mode": "explicit opt-in; no autonomous hardware, cloud deployment, trading, or production actions"
+    "execution_mode": "explicit opt-in; no autonomous hardware, cloud deployment, or production writes"
   },
   "validation": {
     "pull_request_ci": true,
     "unit_tests": true,
-    "security_posture": "least-privilege GitHub Actions token; no secrets in CI"
+    "security_posture": "least-privilege GitHub Actions token; no secrets in CI",
+    "promotion_requires": [
+      "passing CI",
+      "domain owner review",
+      "approved immutable commit SHA"
+    ]
   }
 }
