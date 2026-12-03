@@ -8,7 +8,7 @@
   "readiness": "review_pending",
   "entrypoint": "src/ring_buffer.c",
   "capability_ids": [
-    "embedded.c.ring_buffer"
+    "dreamco.c_embedded"
   ],
   "planned_scope": "Embedded C; microcontroller firmware; device drivers; real-time systems.",
   "implemented_capabilities": [

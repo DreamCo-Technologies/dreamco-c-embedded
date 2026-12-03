@@ -20,3 +20,8 @@ cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on
 2. Domain owner reviews safety assumptions and API compatibility.
 3. A tagged version is created only after review.
 4. The central Dreamcobots registry is updated to the reviewed commit SHA.
+
+
+## Buddy capability manifest
+
+`.dreamco/capability.json` declares the bounded ring-buffer utility. The repository does not expose hardware I/O, GPIO, device actuation, or a central Buddy executable adapter; integration remains pending.
