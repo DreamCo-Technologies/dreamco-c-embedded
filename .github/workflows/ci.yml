@@ -20,3 +20,30 @@ jobs:
       - run: cmake -S . -B build
       - run: cmake --build build --parallel 2
       - run: ctest --test-dir build --output-on-failure
+      - name: Validate arena submission manifests
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          expected = {
+              "re-bin-001": {"magic": "DC", "division_id": 18, "status": 1, "payload_len": 256},
+              "vc-index-001": [
+                  {"id": "alpha", "score": 1.0}, {"id": "gamma", "score": 0.6},
+                  {"id": "beta", "score": 0.0}, {"id": "zero", "score": 0.0},
+              ],
+          }
+          for challenge, output in expected.items():
+              directory = Path("arena/submissions") / challenge
+              manifest = json.loads((directory / "submission.json").read_text())
+              assert manifest["schema"] == "dreamco.arena_submission.v1"
+              assert manifest["challenge_id"] == challenge.upper()
+              assert manifest["language"] == "c"
+              assert manifest["entrypoint"] == "main.c"
+              assert manifest["expected_output"] == output
+              assert manifest["network_required"] is False and manifest["deterministic"] is True
+              assert (directory / manifest["entrypoint"]).is_file()
+          PY
+      - name: Compile arena C fixtures without executing them
+        run: |
+          clang -std=c11 -O2 -Wall -Wextra -Werror -fsyntax-only arena/submissions/re-bin-001/main.c
+          clang -std=c11 -O2 -Wall -Wextra -Werror -fsyntax-only arena/submissions/vc-index-001/main.c
