@@ -10,3 +10,13 @@ enable_testing()
 add_executable(test_safety tests/test_safety.c)
 target_link_libraries(test_safety PRIVATE dreamco_safety)
 add_test(NAME safety_contract COMMAND test_safety)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
+add_executable(arena_vc_log_001 arena/submissions/vc-log-001/main.c)
+target_link_libraries(arena_vc_log_001 PRIVATE PkgConfig::JSONC)
+target_compile_options(arena_vc_log_001 PRIVATE -Wall -Wextra -Werror)
+add_test(
+    NAME vc_log_001_submission_contract
+    COMMAND python3 ${CMAKE_SOURCE_DIR}/tests/test_vc_log_submission.py $<TARGET_FILE:arena_vc_log_001>
+)
