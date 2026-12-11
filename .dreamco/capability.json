@@ -5,9 +5,9 @@
   "name": "dreamco-c-embedded",
   "capability_id": "dreamco.c_embedded",
   "domain": "embedded_systems",
-  "summary": "Embedded C firmware, microcontroller integration, and hardware-facing capabilities.",
-  "status": "catalogued",
-  "implementation_status": "not_verified",
+  "summary": "Host-testable C11 safety interlock state machine, HMAC Buddy envelope verification, and bounded caller-owned ring buffer primitives.",
+  "status": "implemented",
+  "implementation_status": "implemented_unverified",
   "integration": {
     "orchestrator": "DreamCo-Technologies/Dreamcobots",
     "orchestrator_component": "Buddy OS / CommandCore",
@@ -16,14 +16,24 @@
     "routing_contract": "dreamco.specialist_task.v1",
     "result_contract": "dreamco.specialist_result.v1",
     "contract_status": "pending",
-    "entrypoints": [],
-    "supported_operations": []
+    "entrypoints": [
+      "dreamco_ring_init",
+      "dreamco_ring_push",
+      "dreamco_ring_pop",
+      "dreamco_ring_clear"
+    ],
+    "supported_operations": [
+      "ring_buffer_push_pop",
+      "ring_buffer_capacity_and_state_validation",
+      "safety_interlock_state_machine",
+      "buddy_envelope_hmac_verification"
+    ]
   },
   "capabilities": [
     {
       "id": "dreamco.c_embedded",
-      "description": "Embedded C firmware, microcontroller integration, and hardware-facing capabilities.",
-      "status": "catalogued",
+      "description": "C11 embedded safety state machine and bounded ring buffer primitives for host-validated firmware components.",
+      "status": "implemented",
       "evidence_refs": []
     }
   ],
@@ -40,5 +50,5 @@
     "benchmarks": [],
     "last_verified_commit": null
   },
-  "notes": "Manifest-only federation scaffold. This file does not claim that executable code, provider adapters, runtime endpoints, tests, or production capability are present. Buddy remains the sole orchestrator; implementation and contract tests must be added before routing."
+  "notes": "Host-tested C11 safety and ring-buffer primitives are implemented. Runtime verification remains false. No board support package, GPIO/motor actuation, interrupt-safety guarantee, or certified firmware claim is made; physical hardware integration remains disabled pending target-specific review."
 }
