@@ -194,10 +194,7 @@ static int compare_by_timestamp(const void *left, const void *right) {
 static int consume_line(char *line, size_t length, int too_long, size_t line_number,
                         EventRecord **records, size_t *valid_count, size_t *capacity,
                         struct json_object *malformed) {
-    if (too_long) {
-        append_malformed(malformed, line_number, "line_exceeds_size_limit");
-        return 0;
-    }
+    if (too_long) return -1;
     if (length > 0 && line[length - 1] == '\r') --length;
     line[length] = '\0';
     EventRecord record = {0};
