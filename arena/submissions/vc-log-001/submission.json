@@ -3,7 +3,7 @@
   "challenge_id": "VC-LOG-001",
   "language": "c",
   "entrypoint": "main.c",
-  "build_command": "cc -std=c11 -O2 -Wall -Wextra -Werror main.c -ljson-c -o vc-log",
+  "build_command": "cc -std=c11 -O2 -Wall -Wextra -Werror main.c -ljson-c -lm -o vc-log",
   "run_command": "./vc-log",
   "stdin": "UTF-8 JSON Lines; required event_id, timestamp and event_type are non-empty ASCII strings; optional values are JSON scalars; maximum line size 65536 bytes.",
   "stdout": "Canonical JSON object with records, malformed line/error-code entries, and duplicate_ids_resolved.",
