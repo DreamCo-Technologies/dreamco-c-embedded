@@ -14,3 +14,13 @@ add_executable(test_ring_buffer tests/test_ring_buffer.c)
 target_link_libraries(test_ring_buffer PRIVATE dreamco_safety)
 target_compile_options(test_ring_buffer PRIVATE -Wall -Wextra -Wpedantic -Werror)
 add_test(NAME ring_buffer_contract COMMAND test_ring_buffer)
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
+add_executable(arena_vc_log_001 arena/submissions/vc-log-001/main.c)
+target_link_libraries(arena_vc_log_001 PRIVATE PkgConfig::JSONC m)
+target_compile_options(arena_vc_log_001 PRIVATE -Wall -Wextra -Werror)
+add_test(
+    NAME vc_log_001_submission_contract
+    COMMAND python3 ${CMAKE_SOURCE_DIR}/tests/test_vc_log_submission.py $<TARGET_FILE:arena_vc_log_001>
+)
