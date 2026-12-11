@@ -198,8 +198,8 @@ static int consume_line(char *line, size_t length, int too_long, size_t line_num
         append_malformed(malformed, line_number, "line_exceeds_size_limit");
         return 0;
     }
-    if (length > 0 && line[length - 1] == '\\r') --length;
-    line[length] = '\\0';
+    if (length > 0 && line[length - 1] == '\r') --length;
+    line[length] = '\0';
     EventRecord record = {0};
     const char *error = NULL;
     if (!normalize_line(line, line_number, &record, &error)) {
@@ -236,7 +236,7 @@ int main(void) {
     while ((character = fgetc(stdin)) != EOF) {
         if (total_bytes >= MAX_TOTAL_INPUT_BYTES) return 2;
         ++total_bytes;
-        if (character == '\\n') {
+        if (character == '\n') {
             ++line_number;
             if (line_number > MAX_INPUT_LINES || consume_line(line, line_length, too_long, line_number,
                     &records, &valid_count, &capacity, malformed) != 0) return 2;
