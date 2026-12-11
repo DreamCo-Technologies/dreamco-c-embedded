@@ -22,3 +22,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 HMAC keys must be provisioned through the target platform's secure key store and must never be committed.
+
+
+## Bounded ring buffer
+
+The C11 library includes a caller-owned, allocation-free byte ring buffer with explicit initialization, state validation, capacity/size queries, full/empty handling, wraparound, and reset. The API is not internally synchronized; callers must provide their own critical section or single-owner discipline when sharing it across interrupts or threads. It performs no hardware I/O.
