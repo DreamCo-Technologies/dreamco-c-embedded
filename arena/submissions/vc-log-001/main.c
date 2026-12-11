@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include <ctype.h>
 #include <json-c/json.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <sys/types.h>
@@ -8,6 +9,7 @@
 #include <string.h>
 
 #define MAX_LINE_BYTES 65536U
+#define MAX_SAFE_JSON_NUMBER 9007199254740991.0
 
 typedef struct {
     char *event_id;
@@ -31,15 +33,22 @@ static char *ascii_trim_copy(const char *value) {
 
 static int is_ascii_string(const char *value) {
     for (const unsigned char *cursor = (const unsigned char *)value; *cursor; ++cursor) {
-        if (*cursor >= 0x80U) return 0;
+        if (*cursor >= 0x80U || *cursor < 0x20U || *cursor == 0x7fU) return 0;
     }
     return 1;
 }
 
-static int is_scalar(enum json_type type) {
-    return type == json_type_string || type == json_type_int
-        || type == json_type_double || type == json_type_boolean
-        || type == json_type_null;
+static int is_scalar(struct json_object *value) {
+    enum json_type type = json_object_get_type(value);
+    if (type == json_type_string || type == json_type_boolean || type == json_type_null) return 1;
+    if (type == json_type_int) {
+        return fabs((double)json_object_get_int64(value)) <= MAX_SAFE_JSON_NUMBER;
+    }
+    if (type == json_type_double) {
+        double number = json_object_get_double(value);
+        return isfinite(number) && fabs(number) <= MAX_SAFE_JSON_NUMBER;
+    }
+    return 0;
 }
 
 static void append_malformed(struct json_object *malformed, size_t line_number, const char *error) {
@@ -99,7 +108,7 @@ static int normalize_line(const char *line, size_t line_number, EventRecord *out
             free(normalized_key);
             continue;
         }
-        if (!is_scalar(json_object_get_type(value))) {
+        if (!is_scalar(value)) {
             free(normalized_key);
             json_object_put(normalized);
             json_object_put(parsed);
