@@ -1,4 +1,5 @@
 #include "dreamco/safety.h"
+#include <limits.h>
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
@@ -17,7 +18,7 @@ int32_t dreamco_safe_output(dreamco_state state, int32_t requested, dreamco_inte
 }
 int dreamco_verify_envelope_hmac(const uint8_t *payload, size_t payload_len, const uint8_t *key, size_t key_len, const uint8_t *signature, size_t signature_len) {
     unsigned char digest[EVP_MAX_MD_SIZE]; unsigned int digest_len = 0;
-    if (!payload || !key || !signature || key_len == 0 || signature_len != 32) return 0;
+    if (!payload || !key || !signature || key_len == 0 || key_len > INT_MAX || signature_len != 32) return 0;
     if (!HMAC(EVP_sha256(), key, (int)key_len, payload, payload_len, digest, &digest_len)) return 0;
     return digest_len == 32 && CRYPTO_memcmp(digest, signature, 32) == 0;
 }
