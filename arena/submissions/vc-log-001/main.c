@@ -9,6 +9,8 @@
 #include <string.h>
 
 #define MAX_LINE_BYTES 65536U
+#define MAX_TOTAL_INPUT_BYTES 1048576U
+#define MAX_INPUT_LINES 16384U
 #define MAX_SAFE_JSON_NUMBER 9007199254740991.0
 
 typedef struct {
@@ -189,37 +191,75 @@ static int compare_by_timestamp(const void *left, const void *right) {
     return timestamp_order != 0 ? timestamp_order : strcmp(a->event_id, b->event_id);
 }
 
+static int consume_line(char *line, size_t length, int too_long, size_t line_number,
+                        EventRecord **records, size_t *valid_count, size_t *capacity,
+                        struct json_object *malformed) {
+    if (too_long) {
+        append_malformed(malformed, line_number, "line_exceeds_size_limit");
+        return 0;
+    }
+    if (length > 0 && line[length - 1] == '\\r') --length;
+    line[length] = '\\0';
+    EventRecord record = {0};
+    const char *error = NULL;
+    if (!normalize_line(line, line_number, &record, &error)) {
+        append_malformed(malformed, line_number, error);
+        return 0;
+    }
+    if (*valid_count == *capacity) {
+        if (*capacity >= MAX_INPUT_LINES) { free_record(&record); return -1; }
+        size_t next_capacity = *capacity * 2U;
+        if (next_capacity > MAX_INPUT_LINES) next_capacity = MAX_INPUT_LINES;
+        EventRecord *grown = (EventRecord *)realloc(*records, next_capacity * sizeof(EventRecord));
+        if (grown == NULL) { free_record(&record); return -1; }
+        *records = grown;
+        *capacity = next_capacity;
+    }
+    (*records)[(*valid_count)++] = record;
+    return 0;
+}
+
 int main(void) {
-    char *line = NULL;
-    size_t line_capacity = 0;
-    ssize_t read_length;
     size_t line_number = 0;
     size_t valid_count = 0;
     size_t capacity = 1024;
+    size_t total_bytes = 0;
+    size_t line_length = 0;
+    int too_long = 0;
+    int pending = 0;
+    char line[MAX_LINE_BYTES + 1U];
     EventRecord *records = (EventRecord *)calloc(capacity, sizeof(EventRecord));
     struct json_object *malformed = json_object_new_array();
     if (records == NULL || malformed == NULL) return 2;
 
-    while ((read_length = getline(&line, &line_capacity, stdin)) != -1) {
-        ++line_number;
-        if (read_length > 0 && line[read_length - 1] == '\n') line[--read_length] = '\0';
-        if (read_length > 0 && line[read_length - 1] == '\r') line[--read_length] = '\0';
-
-        EventRecord record = {0};
-        const char *error = NULL;
-        if (!normalize_line(line, line_number, &record, &error)) {
-            append_malformed(malformed, line_number, error);
+    int character;
+    while ((character = fgetc(stdin)) != EOF) {
+        if (total_bytes >= MAX_TOTAL_INPUT_BYTES) return 2;
+        ++total_bytes;
+        if (character == '\\n') {
+            ++line_number;
+            if (line_number > MAX_INPUT_LINES || consume_line(line, line_length, too_long, line_number,
+                    &records, &valid_count, &capacity, malformed) != 0) return 2;
+            line_length = 0;
+            too_long = 0;
+            pending = 0;
             continue;
         }
-        if (valid_count == capacity) {
-            capacity *= 2U;
-            EventRecord *grown = (EventRecord *)realloc(records, capacity * sizeof(EventRecord));
-            if (grown == NULL) return 2;
-            records = grown;
+        pending = 1;
+        if (!too_long) {
+            if (line_length >= MAX_LINE_BYTES) {
+                too_long = 1;
+            } else {
+                line[line_length++] = (char)character;
+            }
         }
-        records[valid_count++] = record;
     }
-    free(line);
+    if (ferror(stdin)) return 2;
+    if (pending) {
+        ++line_number;
+        if (line_number > MAX_INPUT_LINES || consume_line(line, line_length, too_long, line_number,
+                &records, &valid_count, &capacity, malformed) != 0) return 2;
+    }
 
     qsort(records, valid_count, sizeof(EventRecord), compare_by_id_latest_first);
     size_t unique_count = 0;
