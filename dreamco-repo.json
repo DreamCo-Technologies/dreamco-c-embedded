@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.1",
+  "repository": "DreamCo-Technologies/dreamco-c-embedded",
+  "capability_domain": "Embedded C11 safety interlock state machine, HMAC BuddyEnvelope verification, and bounded caller-owned ring-buffer primitives.",
+  "implementation_language": "c",
+  "version": "0.2.0",
+  "status": "implemented_unverified",
+  "readiness": "review_pending",
+  "entrypoints": [
+    "dreamco_ring_init",
+    "dreamco_ring_is_valid",
+    "dreamco_ring_size",
+    "dreamco_ring_capacity",
+    "dreamco_ring_push",
+    "dreamco_ring_pop",
+    "dreamco_ring_clear",
+    "dreamco_transition",
+    "dreamco_safe_output",
+    "dreamco_verify_envelope_hmac"
+  ],
+  "capability_ids": [
+    "dreamco.c_embedded"
+  ],
+  "implemented_capabilities": [
+    "Fail-closed safety interlock state transitions",
+    "Output gating when not armed or interlocks are unsafe",
+    "HMAC-SHA256 BuddyEnvelope signature verification",
+    "Allocation-free caller-owned ring buffer",
+    "Ring-buffer state, capacity, size, wraparound, full/empty and clear validation"
+  ],
+  "buddy_integration": {
+    "discovery": "read-only manifest discovery; do not execute repository code during discovery",
+    "credentials": "none required for local tests; never persist or expose keys",
+    "execution_mode": "explicit opt-in; no autonomous hardware, cloud deployment, or production writes",
+    "adapter_available": false
+  },
+  "validation": {
+    "build_system": "CMake",
+    "test_runner": "CTest",
+    "unit_tests": "defined; exact-head CI verification required",
+    "security_posture": "least-privilege GitHub Actions token; synthetic test keys only; no secrets in CI",
+    "promotion_requires": [
+      "passing exact-head CI",
+      "domain owner review",
+      "target-specific safety review where applicable",
+      "approved immutable commit SHA",
+      "sandbox execution receipt"
+    ]
+  }
+}
