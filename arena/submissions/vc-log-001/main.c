@@ -61,6 +61,9 @@ static int is_canonical_timestamp(const char *value) {
     const int hour = decimal_value(value, 11, 2);
     const int minute = decimal_value(value, 14, 2);
     const int second = decimal_value(value, 17, 2);
+    for (size_t index = 20; index <= 25; ++index) {
+        if (value[index] < '0' || value[index] > '9') return 0;
+    }
     if (year < 1 || month < 1 || month > 12 || hour < 0 || hour > 23
         || minute < 0 || minute > 59 || second < 0 || second > 59) {
         return 0;
