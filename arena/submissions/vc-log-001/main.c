@@ -9,8 +9,8 @@
 #include <string.h>
 
 #define MAX_LINE_BYTES 65536U
-#define MAX_TOTAL_INPUT_BYTES 1048576U
-#define MAX_INPUT_LINES 16384U
+#define MAX_TOTAL_INPUT_BYTES 16777216U
+#define MAX_INPUT_LINES 100000U
 #define MAX_SAFE_JSON_NUMBER 9007199254740991.0
 
 typedef struct {
@@ -38,6 +38,36 @@ static int is_ascii_string(const char *value) {
         if (*cursor >= 0x80U || *cursor < 0x20U || *cursor == 0x7fU) return 0;
     }
     return 1;
+}
+
+static int decimal_value(const char *value, size_t start, size_t count) {
+    int result = 0;
+    for (size_t index = start; index < start + count; ++index) {
+        if (value[index] < '0' || value[index] > '9') return -1;
+        result = result * 10 + (value[index] - '0');
+    }
+    return result;
+}
+
+static int is_canonical_timestamp(const char *value) {
+    if (strlen(value) != 27U
+        || value[4] != '-' || value[7] != '-' || value[10] != 'T'
+        || value[13] != ':' || value[16] != ':' || value[19] != '.' || value[26] != 'Z') {
+        return 0;
+    }
+    const int year = decimal_value(value, 0, 4);
+    const int month = decimal_value(value, 5, 2);
+    const int day = decimal_value(value, 8, 2);
+    const int hour = decimal_value(value, 11, 2);
+    const int minute = decimal_value(value, 14, 2);
+    const int second = decimal_value(value, 17, 2);
+    if (year < 1 || month < 1 || month > 12 || hour < 0 || hour > 23
+        || minute < 0 || minute > 59 || second < 0 || second > 59) {
+        return 0;
+    }
+    const int leap_year = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    const int month_days[] = {31, leap_year ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    return day >= 1 && day <= month_days[month - 1];
 }
 
 static int is_scalar(struct json_object *value) {
@@ -155,6 +185,12 @@ static int normalize_line(const char *line, size_t line_number, EventRecord *out
         free(event_id); free(timestamp); free(event_type);
         json_object_put(normalized);
         *error = "required_fields_must_be_nonempty_ascii_strings";
+        return 0;
+    }
+    if (!is_canonical_timestamp(timestamp)) {
+        free(event_id); free(timestamp); free(event_type);
+        json_object_put(normalized);
+        *error = "timestamp_must_be_canonical_utc_microseconds";
         return 0;
     }
     for (char *cursor = event_type; *cursor; ++cursor) {
