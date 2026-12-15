@@ -260,9 +260,13 @@ static int add_count(dreamco_ngram_model *model, const char *context, const char
     model->entries = next;
     model->entries[model->entry_count].context = copy_string(context);
     model->entries[model->entry_count].token = copy_string(token);
-    model->entries[model->entry_count].count = 1U;
     if (model->entries[model->entry_count].context == NULL ||
-        model->entries[model->entry_count].token == NULL) return 0;
+        model->entries[model->entry_count].token == NULL) {
+        free(model->entries[model->entry_count].context);
+        free(model->entries[model->entry_count].token);
+        return 0;
+    }
+    model->entries[model->entry_count].count = 1U;
     model->entry_count++;
     return 1;
 }
