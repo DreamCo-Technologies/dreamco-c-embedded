@@ -17,6 +17,7 @@ typedef struct {
     char *event_id;
     char *timestamp;
     size_t line_number;
+    char *canonical_json;
     struct json_object *record;
 } EventRecord;
 
@@ -86,6 +87,52 @@ static int is_scalar(struct json_object *value) {
     return 0;
 }
 
+static int compare_key_strings(const void *left, const void *right) {
+    const char *const *a = (const char *const *)left;
+    const char *const *b = (const char *const *)right;
+    return strcmp(*a, *b);
+}
+
+static char *canonical_json_string(struct json_object *object) {
+    size_t count = (size_t)json_object_object_length(object);
+    size_t index = 0U;
+    char **keys = (char **)calloc(count, sizeof(char *));
+    struct json_object *sorted = json_object_new_object();
+    char *copy = NULL;
+    if ((count > 0U && keys == NULL) || sorted == NULL) {
+        free(keys);
+        if (sorted != NULL) json_object_put(sorted);
+        return NULL;
+    }
+    json_object_object_foreach(object, key, value) {
+        (void)value;
+        keys[index++] = (char *)key;
+    }
+    qsort(keys, count, sizeof(char *), compare_key_strings);
+    for (index = 0; index < count; ++index) {
+        struct json_object *value = NULL;
+        if (!json_object_object_get_ex(object, keys[index], &value) ||
+            json_object_object_add(sorted, keys[index], json_object_get(value)) != 0) {
+            json_object_put(sorted);
+            free(keys);
+            return NULL;
+        }
+    }
+    {
+        const char *serialized = json_object_to_json_string_ext(
+            sorted, JSON_C_TO_STRING_PLAIN | JSON_C_TO_STRING_NOSLASHESCAPE
+        );
+        if (serialized != NULL) {
+            size_t length = strlen(serialized);
+            copy = (char *)malloc(length + 1U);
+            if (copy != NULL) memcpy(copy, serialized, length + 1U);
+        }
+    }
+    json_object_put(sorted);
+    free(keys);
+    return copy;
+}
+
 static void append_malformed(struct json_object *malformed, size_t line_number, const char *error) {
     struct json_object *row = json_object_new_object();
     if (row == NULL) exit(2);
@@ -97,6 +144,7 @@ static void append_malformed(struct json_object *malformed, size_t line_number, 
 static void free_record(EventRecord *record) {
     free(record->event_id);
     free(record->timestamp);
+    free(record->canonical_json);
     if (record->record != NULL) json_object_put(record->record);
     record->event_id = NULL;
     record->timestamp = NULL;
@@ -203,6 +251,15 @@ static int normalize_line(const char *line, size_t line_number, EventRecord *out
     json_object_object_add(normalized, "timestamp", json_object_new_string(timestamp));
     json_object_object_add(normalized, "event_type", json_object_new_string(event_type));
 
+    output->canonical_json = canonical_json_string(normalized);
+    if (output->canonical_json == NULL) {
+        free(event_id);
+        free(timestamp);
+        free(event_type);
+        json_object_put(normalized);
+        *error = "canonical_serialization_failed";
+        return 0;
+    }
     output->event_id = event_id;
     output->timestamp = timestamp;
     output->line_number = line_number;
@@ -218,6 +275,8 @@ static int compare_by_id_latest_first(const void *left, const void *right) {
     if (id_order != 0) return id_order;
     int timestamp_order = strcmp(b->timestamp, a->timestamp);
     if (timestamp_order != 0) return timestamp_order;
+    int canonical_order = strcmp(b->canonical_json, a->canonical_json);
+    if (canonical_order != 0) return canonical_order;
     if (a->line_number < b->line_number) return -1;
     if (a->line_number > b->line_number) return 1;
     return 0;
