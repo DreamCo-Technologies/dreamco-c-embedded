@@ -81,6 +81,9 @@ int main(void) {
     CHECK(manifest.byte_count == (size_t)info.st_size);
     CHECK(strlen(manifest.sha256) == 64U);
     CHECK(strcmp(manifest.artifact_path, checkpoint) == 0);
+    CHECK(strategy.export_checkpoint(strategy.context, checkpoint, &manifest) == 0);
+    CHECK(stat(checkpoint, &info) == 0);
+    CHECK(info.st_size > 0);
 
     {
         dreamco_training_record leaked[] = {
