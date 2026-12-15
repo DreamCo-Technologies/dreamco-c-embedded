@@ -17,6 +17,16 @@ add_test(NAME ring_buffer_contract COMMAND test_ring_buffer)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(JSONC REQUIRED IMPORTED_TARGET json-c)
+
+add_library(dreamco_training src/ngram_markov.c)
+target_include_directories(dreamco_training PUBLIC include)
+target_link_libraries(dreamco_training PUBLIC OpenSSL::Crypto PkgConfig::JSONC m)
+target_compile_options(dreamco_training PRIVATE -Wall -Wextra -Wpedantic -Werror)
+
+add_executable(test_training_strategy tests/test_training_strategy.c)
+target_link_libraries(test_training_strategy PRIVATE dreamco_training)
+target_compile_options(test_training_strategy PRIVATE -Wall -Wextra -Wpedantic -Werror)
+add_test(NAME training_strategy_contract COMMAND test_training_strategy)
 add_executable(arena_vc_log_001 arena/submissions/vc-log-001/main.c)
 target_link_libraries(arena_vc_log_001 PRIVATE PkgConfig::JSONC m)
 target_compile_options(arena_vc_log_001 PRIVATE -Wall -Wextra -Werror)
