@@ -433,7 +433,7 @@ static int export_checkpoint(void *context, const char *staging_path,
     dc_ngram_entry *sorted_entries = NULL;
     const char *serialized;
     size_t index, length;
-    int descriptor = -1, success = 0;
+    int descriptor = -1, success = 0, created_file = 0;
     if (model == NULL || !model->trained || staging_path == NULL || manifest == NULL) return 0;
     root = json_object_new_object();
     vocabulary = json_object_new_array();
@@ -472,6 +472,7 @@ static int export_checkpoint(void *context, const char *staging_path,
     length = strlen(serialized);
     descriptor = open(staging_path, O_WRONLY | O_CREAT | O_EXCL, 0600);
     if (descriptor < 0) goto cleanup;
+    created_file = 1;
     {
         size_t written = 0U;
         while (written < length) {
@@ -480,7 +481,8 @@ static int export_checkpoint(void *context, const char *staging_path,
             written += (size_t)amount;
         }
     }
-    if (fsync(descriptor) != 0 || close(descriptor) != 0) {
+    if (fsync(descriptor) != 0) goto cleanup;
+    if (close(descriptor) != 0) {
         descriptor = -1;
         goto cleanup;
     }
@@ -494,7 +496,7 @@ static int export_checkpoint(void *context, const char *staging_path,
 
 cleanup:
     if (descriptor >= 0) close(descriptor);
-    if (!success) unlink(staging_path);
+    if (!success && created_file) unlink(staging_path);
     if (row != NULL) json_object_put(row);
     if (vocabulary != NULL) json_object_put(vocabulary);
     if (counts != NULL) json_object_put(counts);
