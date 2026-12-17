@@ -6,15 +6,32 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: embedded-c-vibe-re-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  test:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y cmake gcc libssl-dev libjson-c-dev
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --parallel 2
-      - run: ctest --test-dir build --output-on-failure
+          fetch-depth: 0
+      - name: Install C build and inspection toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake gcc clang clang-format clang-tidy binutils gdb libssl-dev libjson-c-dev pkg-config
+      - name: Build, lint, test, and inspect
+        run: |
+          make build
+          make lint
+          make test
+          make re
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: c-re-artifacts
+          path: build/re/
+          if-no-files-found: error
+          retention-days: 7
