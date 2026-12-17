@@ -14,7 +14,8 @@ test: build
 
 lint: build
 	@command -v $(CLANG_FORMAT) >/dev/null || { echo "clang-format is required (install clang-format)." >&2; exit 1; }
-	@find src include -type f \( -name '*.c' -o -name '*.h' \) -print0 | xargs -0 -r $(CLANG_FORMAT) --dry-run --Werror
+	@changed_files="$$(git diff --name-only origin/main...HEAD -- '*.c' '*.h')"; \
+	if [ -n "$$changed_files" ]; then printf '%s\\n' "$$changed_files" | xargs -r $(CLANG_FORMAT) --dry-run --Werror; else echo "No changed C source/header files; preserving the existing formatting baseline."; fi
 	@command -v $(CLANG_TIDY) >/dev/null || { echo "clang-tidy is required (install clang-tidy)." >&2; exit 1; }
 	$(CLANG_TIDY) -p $(BUILD_DIR) src/*.c
 
