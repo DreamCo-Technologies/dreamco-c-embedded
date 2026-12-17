@@ -14,7 +14,7 @@ test: build
 
 lint: build
 	@command -v $(CLANG_FORMAT) >/dev/null || { echo "clang-format is required (install clang-format)." >&2; exit 1; }
-	@find src include tests arena -type f \( -name '*.c' -o -name '*.h' \) -print0 | xargs -0 -r $(CLANG_FORMAT) --dry-run --Werror
+	@find src include tests -type f \( -name '*.c' -o -name '*.h' \) -print0 | xargs -0 -r $(CLANG_FORMAT) --dry-run --Werror
 	@command -v $(CLANG_TIDY) >/dev/null || { echo "clang-tidy is required (install clang-tidy)." >&2; exit 1; }
 	$(CLANG_TIDY) -p $(BUILD_DIR) src/*.c
 
