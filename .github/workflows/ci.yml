@@ -28,7 +28,7 @@ jobs:
           make test
           make re
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
           name: c-re-artifacts
           path: build/re/
