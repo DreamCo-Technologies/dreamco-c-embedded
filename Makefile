@@ -32,6 +32,7 @@ re: build
 	@for source in src/*.c; do \
 		$(CLANG) -std=c11 -Iinclude $$(pkg-config --cflags json-c) -Xclang -ast-dump -fsyntax-only "$$source" > "$(BUILD_DIR)/re/$$(basename "$$source").ast.txt"; \
 	done
+	@test -s $(BUILD_DIR)/re/disassembly.asm -a -s $(BUILD_DIR)/re/symbols.txt || { echo "C disassembly or symbol artifacts are missing or empty." >&2; exit 1; }
 	@echo "Reverse-engineering artifacts written to $(BUILD_DIR)/re/"
 
 clean:
